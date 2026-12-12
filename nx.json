@@ -135,8 +135,5 @@
       },
       "include": ["libs/ngx.command/**/*"]
     }
-  ],
-  "affected": {
-    "legacy": true
-  }
+  ]
 }
