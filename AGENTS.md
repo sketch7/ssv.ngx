@@ -1,6 +1,6 @@
 # ssv.ngx — Workspace Guidelines
 
-`ssv.ngx` (`@ssv/ngx`) is an Angular 21 Nx monorepo publishing two independent, general-purpose Angular
+`ssv.ngx` (`@ssv/ngx`) is an Angular 22 Nx 24 monorepo publishing two independent, general-purpose Angular
 utility libraries to the public npm registry under the `@ssv` scope. Unlike the `@arcane/ngx.*` libraries,
 these carry no Arcane domain knowledge — they're consumed by Sketch7's Arcane frontends
 (`sketch7.arcane.cosmowrench`, `sketch7.arcane.blueprint.client`, `sketch7.arcane.ngx`) and by anyone else,
@@ -9,18 +9,18 @@ dev harness that exercises both libraries side by side; it is not published.
 
 ## Libraries
 
-| Package             | Role                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| `@ssv/ngx.command`  | Command pattern — encapsulates an action plus its `isExecuting`/`canExecute` state     |
-| `@ssv/ngx.ux`       | Viewport/responsive utilities — breakpoint matching, viewport data, SSR device sizing  |
+| Package            | Role                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `@ssv/ngx.command` | Command pattern — encapsulates an action plus its `isExecuting`/`canExecute` state    |
+| `@ssv/ngx.ux`      | Viewport/responsive utilities — breakpoint matching, viewport data, SSR device sizing |
 
 **No cross-dependencies between the two libraries** — each publishes and versions independently, and
 `@nx/enforce-module-boundaries` fails lint on any import across them. `apps/test-app` may depend on both.
 
 ## Commands
 
-Package manager is **pnpm** (`preinstall` enforces it via `npx only-allow pnpm`). Node `>=24.14.0`
-(volta-pinned to `24.14.0`), pnpm `9.15.9`.
+Package manager is **pnpm** (`preinstall` enforces it via `npx only-allow pnpm`). Node `>=24.15.0`
+(volta-pinned to `24.22.1`), pnpm `12.29.0`.
 
 ```bash
 pnpm install
@@ -71,7 +71,7 @@ pnpm release              # CI only: nx release publish (patch-pkgjson runs auto
   manual dispatch. Both wrap reusable workflows from `sketch7/.github` — see the
   `arcane-ci-cd-workflows` skill before editing them.
 - Library majors are driven by API breaking changes, not Angular majors: v3/v4/v5 all declare
-  `@angular/core >= 17.0.0` as a peer (the workspace itself builds and tests on Angular 21); only the
+  `@angular/core >= 17.0.0` as a peer (the workspace itself builds and tests on Angular 22); only the
   older v2 (Angular 10+) and v1 (Angular 4–9) lines track Angular versions. Per-library compatibility
   tables are in each README; per-major breaking changes in `CHANGELOG.md`.
 
@@ -88,7 +88,7 @@ libs/{lib}/
   src/*.spec.ts        # co-located Vitest specs (no separate test tree)
   src/test-setup.ts    # Angular test env bootstrap
   package.json         # publishable manifest; version is "0.0.0-PLACEHOLDER"
-  project.json         # Nx targets: build (@nx/angular:package), test (@nx/vitest:test), lint
+  project.json         # Nx targets: build (@nx/angular:package), test and lint (inferred plugins)
   ng-package.json, tsconfig*.json, vitest.config.ts
   README.md            # per-library usage docs
 ```
@@ -152,9 +152,9 @@ Full patterns live in the `ssv-ngx-ux` skill; API docs in `libs/ngx.ux/README.md
 
 ### Tests
 
-- Framework is **Vitest 4** via `@nx/vitest:test` + `@analogjs/vite-plugin-angular` — never Jest, despite
-  `nx.json`'s `generators.*.unitTestRunner: "jest"` default (each `project.json` overrides it; a newly
-  generated project must be switched to `@nx/vitest:test` by hand).
+- Framework is **Vitest 5** via the `@nx/vitest` inferred plugin + `@analogjs/vite-plugin-angular` —
+  never Jest, despite `nx.json`'s `generators.*.unitTestRunner: "jest"` default. New projects need a
+  `vitest.config.ts` covered by the plugin. Nx 24 removed the `@nx/vitest:test` executor.
 - Specs are `*.spec.ts` co-located with the source file they test.
 - Test env is bootstrapped per library in `src/test-setup.ts` via `@analogjs/vitest-angular/setup-zone` +
   `getTestBed().initTestEnvironment(BrowserTestingModule, platformBrowserTesting())`.
@@ -183,9 +183,10 @@ keep the two in sync.
 
 ### Flat `node_modules` is deliberate
 
-`.npmrc` sets `node-linker=hoisted`, so there are no per-library `node_modules`. A nested `node_modules`
+`pnpm-workspace.yaml` sets `nodeLinker: hoisted`, so there are no per-library `node_modules`. A nested `node_modules`
 under `libs/*` shadows resolution for sibling consumer workspaces that link this repo's source, producing
 duplicate Angular DI tokens (two `InjectionToken` instances, "wrong instance of injected service" errors).
+pnpm 12 reads pnpm settings from `pnpm-workspace.yaml`; `.npmrc` is reserved for registry/auth settings.
 See the `arcane-ngx-workspace-linking` skill for the consumer side of this.
 
 ### Angular 21 `TemplateRef` typing breaks the matcher's `else` clause
@@ -258,10 +259,10 @@ committed.
 # CI Error Guidelines
 
 If the user wants help with fixing an error in their CI pipeline, use the following flow:
+
 - Retrieve the list of current CI Pipeline Executions (CIPEs) using the `nx_cloud_cipe_details` tool
 - If there are any errors, use the `nx_cloud_fix_cipe_failure` tool to retrieve the logs for a specific task
 - Use the task logs to see what's wrong and help the user fix their problem. Use the appropriate tools if necessary
 - Make sure that the problem is fixed by running the task that you passed into the `nx_cloud_fix_cipe_failure` tool
-
 
 <!-- nx configuration end-->

@@ -263,7 +263,9 @@ describe("CommandSpecs", () => {
 		});
 
 		describe("when execute is invoked", () => {
-			cmd.execute();
+			beforeEach(() => {
+				cmd.execute();
+			});
 
 			it("should have isExecuting set to false after execute finishes", () => {
 				expect(cmd.isExecuting()).toBe(false);
@@ -284,7 +286,7 @@ describe("CommandSpecs", () => {
 			const executeFn = vi.fn();
 
 			it("should invoke execute function passed", () => {
-				const cmd = command(executeFn, () => true, { injector })
+				const cmd = command(executeFn, () => true, { injector });
 				cmd.execute();
 				expect(executeFn).toHaveBeenCalledTimes(1);
 			});
@@ -294,7 +296,7 @@ describe("CommandSpecs", () => {
 			const executeFn = vi.fn().mockImplementation(() => EMPTY);
 
 			it("should invoke multiple times", async () => {
-				const cmd = command(executeFn, () => true, { injector })
+				const cmd = command(executeFn, () => true, { injector });
 				await cmd.execute();
 				await cmd.execute();
 
@@ -534,7 +536,9 @@ describe("CommandSpecs", () => {
 			});
 
 			it("should return void for void functions", () => {
-				const execute = vi.fn(() => { /* no return */ });
+				const execute = vi.fn(() => {
+					/* no return */
+				});
 				const cmd = command(execute, undefined, { injector });
 
 				const result = cmd.execute();
@@ -565,7 +569,9 @@ describe("CommandSpecs", () => {
 			it("should stay executing for a promise of another realm, as a native async function under zone.js", async () => {
 				// zone.js replaces the global Promise, so a native `async` result is not `instanceof Promise`
 				let resolve!: (value: string) => void;
-				const foreign: PromiseLike<string> = { then: (onfulfilled, onrejected) => new Promise<string>(r => resolve = r).then(onfulfilled, onrejected) };
+				const foreign: PromiseLike<string> = {
+					then: (onfulfilled, onrejected) => new Promise<string>(r => (resolve = r)).then(onfulfilled, onrejected),
+				};
 				const cmd = command(() => foreign, undefined, { injector });
 
 				const resultPromise = cmd.execute();
@@ -650,7 +656,7 @@ describe("CommandSpecs", () => {
 				const execute = vi.fn((): ComplexResult => ({
 					heroes: [{ name: "Rexxar" }],
 					count: 1,
-					metadata: { timestamp: new Date() }
+					metadata: { timestamp: new Date() },
 				}));
 
 				const cmd = command(execute, undefined, { injector });
@@ -698,7 +704,11 @@ describe("CommandSpecs", () => {
 
 		describe("given a function reading a signal", () => {
 			const isBanned = signal(true);
-			const cmd = command(() => 1, () => isBanned() ? [banned] : true, { injector });
+			const cmd = command(
+				() => 1,
+				() => (isBanned() ? [banned] : true),
+				{ injector },
+			);
 
 			it("should be disabled with the reasons while it returns some", () => {
 				isBanned.set(true);
