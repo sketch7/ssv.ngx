@@ -16,12 +16,17 @@
   "license": "MIT",
   "private": false,
   "exports": {
-    ".": { "@ssv/source": "./index.ts" }
+    ".": {
+      "@ssv/source": "./index.ts"
+    }
   },
   "scripts": {
-    "build": "nx build ngx.command",
-    "test": "nx test ngx.command",
-    "lint": "nx lint ngx.command"
+    "build": "nx build @ssv/ngx.command",
+    "test": "nx test @ssv/ngx.command",
+    "lint": "nx lint @ssv/ngx.command"
+  },
+  "nx": {
+    "includedScripts": []
   },
   "repository": {
     "type": "git",

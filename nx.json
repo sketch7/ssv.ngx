@@ -22,15 +22,6 @@
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
     },
-    "@nx/eslint:lint": {
-      "cache": true,
-      "inputs": ["default", "{workspaceRoot}/.eslintrc.json", "{workspaceRoot}/.eslintignore", "{workspaceRoot}/eslint.config.mjs"]
-    },
-    "@nx/vitest:test": {
-      "cache": true,
-      "inputs": ["default", "^production"],
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"]
-    },
     "@nx/angular:package": {
       "cache": true,
       "dependsOn": ["^build"],
@@ -66,6 +57,22 @@
           }
         ]
       }
+    ],
+    "test": [
+      {
+        "cache": true,
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "externalDependencies": ["vitest"]
+          }
+        ],
+        "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+        "filter": {
+          "plugin": "@nx/vitest"
+        }
+      }
     ]
   },
   "generators": {
@@ -100,14 +107,36 @@
       "plugin": "@nx/eslint/plugin",
       "options": {
         "targetName": "lint"
-      }
+      },
+      "exclude": ["libs/ngx.command/**/*"]
     },
     {
       "plugin": "@nx/vitest",
       "options": {
         "testMode": "watch",
         "testTargetName": "test"
-      }
+      },
+      "exclude": ["libs/ngx.command/**/*"]
+    },
+    {
+      "plugin": "@nx/vitest",
+      "options": {
+        "testMode": "run",
+        "cwd": "workspaceRoot",
+        "testTargetName": "test"
+      },
+      "include": ["libs/ngx.command/**/*"]
+    },
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "cwd": "workspaceRoot",
+        "targetName": "lint"
+      },
+      "include": ["libs/ngx.command/**/*"]
     }
-  ]
+  ],
+  "affected": {
+    "legacy": true
+  }
 }
