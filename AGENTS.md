@@ -212,11 +212,23 @@ partial map silently drops the sizes you left out. Supply the complete set.
 ## In-Repo Skills
 
 Domain skills live under [.agents/skills/](.agents/skills/) and are auto-discovered by Claude Code, Codex,
-Copilot and most other agents. Authored here (this repo is their source of truth — other repos install them
-with `npx skills add sketch7/ssv.ngx --skill <name>`):
+Copilot and most other agents.
 
-- [ssv-ngx-command](.agents/skills/ssv-ngx-command/SKILL.md) — the command pattern, end to end
-- [ssv-ngx-ux](.agents/skills/ssv-ngx-ux/SKILL.md) — viewport matching, viewport data, SSR sizing
+Authored here and shipped in the npm packages (`skills/` is copied into the ng-packagr output through the
+`assets` entry in each lib's `ng-package.json`), linked into `.agents/skills/` for this repo:
+
+- [ssv-ngx-command](libs/ngx.command/skills/ssv-ngx-command/SKILL.md) — the command pattern, end to end
+  (ships in `@ssv/ngx.command`)
+- [ssv-ngx-ux](libs/ngx.ux/skills/ssv-ngx-ux/SKILL.md) — viewport matching, viewport data, SSR sizing
+  (ships in `@ssv/ngx.ux`)
+
+Consumers get them automatically after install with a `prepare` script:
+
+```json
+{ "scripts": { "prepare": "skills sync -y" }, "devDependencies": { "skills": "^1.11.0" } }
+```
+
+Or once, from Git: `npx skills add sketch7/ssv.ngx --skill <name>`.
 
 Installed from elsewhere (managed by the Skills CLI, recorded in `skills-lock.json` — update with
 `npx skills update`, never hand-edit the installed copies):

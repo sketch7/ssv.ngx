@@ -284,3 +284,11 @@ export const appConfig: ApplicationConfig = {
   ],
 };
 ```
+
+## Agent skill
+
+The package ships the `ssv-ngx-command` skill. Link it into your agents on every install:
+
+```json
+{ "scripts": { "prepare": "skills sync -y" }, "devDependencies": { "skills": "^1.11.0" } }
+```
