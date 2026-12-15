@@ -6,3 +6,6 @@
 /.nx/*/
 .angular
 /pnpm-lock.yaml
+/.agents/skills
+/.claude/skills
+/skills-lock.json

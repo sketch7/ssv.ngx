@@ -61,6 +61,9 @@
     "serve": {
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "readyWhen": {
+        "signal": true
+      },
       "configurations": {
         "production": {
           "buildTarget": "test-app:build:production"
@@ -82,7 +85,11 @@
         "buildTarget": "test-app:build",
         "staticFilePath": "dist/apps/test-app/browser",
         "spa": true
-      }
+      },
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": ["build"]
     }
   }
 }

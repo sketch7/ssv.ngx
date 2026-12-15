@@ -1,6 +1,6 @@
 # ssv.ngx — Workspace Guidelines
 
-`ssv.ngx` (`@ssv/ngx`) is an Angular 21 Nx monorepo publishing two independent, general-purpose Angular
+`ssv.ngx` (`@ssv/ngx`) is an Angular 22 Nx 24 monorepo publishing two independent, general-purpose Angular
 utility libraries to the public npm registry under the `@ssv` scope. Unlike the `@arcane/ngx.*` libraries,
 these carry no Arcane domain knowledge — they're consumed by Sketch7's Arcane frontends
 (`sketch7.arcane.cosmowrench`, `sketch7.arcane.blueprint.client`, `sketch7.arcane.ngx`) and by anyone else,
@@ -9,18 +9,18 @@ dev harness that exercises both libraries side by side; it is not published.
 
 ## Libraries
 
-| Package             | Role                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| `@ssv/ngx.command`  | Command pattern — encapsulates an action plus its `isExecuting`/`canExecute` state     |
-| `@ssv/ngx.ux`       | Viewport/responsive utilities — breakpoint matching, viewport data, SSR device sizing  |
+| Package            | Role                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `@ssv/ngx.command` | Command pattern — encapsulates an action plus its `isExecuting`/`canExecute` state    |
+| `@ssv/ngx.ux`      | Viewport/responsive utilities — breakpoint matching, viewport data, SSR device sizing |
 
 **No cross-dependencies between the two libraries** — each publishes and versions independently, and
 `@nx/enforce-module-boundaries` fails lint on any import across them. `apps/test-app` may depend on both.
 
 ## Commands
 
-Package manager is **pnpm** (`preinstall` enforces it via `npx only-allow pnpm`). Node `>=24.14.0`
-(volta-pinned to `24.14.0`), pnpm `9.15.9`.
+Package manager is **pnpm** (`preinstall` enforces it via `npx only-allow pnpm`). Node `>=24.15.0`
+(volta-pinned to `24.22.1`), pnpm `12.29.0`.
 
 ```bash
 pnpm install
@@ -68,10 +68,10 @@ pnpm release              # CI only: nx release publish (patch-pkgjson runs auto
   the workspace's own version. **Never edit library versions manually.** Each library also has a generated
   `src/version.ts` exporting `VERSION`.
 - CI (`ci.yml`) and CD (`cd.yml`) both trigger on `main`, `v*`, and `workflow` branches; CD also runs on
-  manual dispatch. Both wrap reusable workflows from `sketch7/.github` — see the
-  `arcane-ci-cd-workflows` skill before editing them.
+  manual dispatch. Both wrap reusable workflows from `sketch7/.github`; keep their pins (`node-libs-v3`,
+  `release-v2`) in sync with the sibling `@ssv` repos when editing them.
 - Library majors are driven by API breaking changes, not Angular majors: v3/v4/v5 all declare
-  `@angular/core >= 17.0.0` as a peer (the workspace itself builds and tests on Angular 21); only the
+  `@angular/core >= 17.0.0` as a peer (the workspace itself builds and tests on Angular 22); only the
   older v2 (Angular 10+) and v1 (Angular 4–9) lines track Angular versions. Per-library compatibility
   tables are in each README; per-major breaking changes in `CHANGELOG.md`.
 
@@ -88,7 +88,7 @@ libs/{lib}/
   src/*.spec.ts        # co-located Vitest specs (no separate test tree)
   src/test-setup.ts    # Angular test env bootstrap
   package.json         # publishable manifest; version is "0.0.0-PLACEHOLDER"
-  project.json         # Nx targets: build (@nx/angular:package), test (@nx/vitest:test), lint
+  project.json         # Nx targets: build (@nx/angular:package), test and lint (inferred plugins)
   ng-package.json, tsconfig*.json, vitest.config.ts
   README.md            # per-library usage docs
 ```
@@ -108,14 +108,15 @@ This repo is the reference implementation of the pattern used across Sketch7 app
 - `command(execute, canExecute?)` — factory function (never `new Command()`), requires an injection
   context and auto-injects `DestroyRef`, so no manual cleanup. Handles sync and async
   (`Promise`/`Observable`) execute functions transparently.
-- State is signals: `$isExecuting`, `$canExecute`. The plain `isExecuting`/`canExecute` getters still
-  exist but are `@deprecated` — new code reads the `$`-prefixed signals.
-- `canExecute` accepts a `Signal`, `Observable`, plain function, or `boolean`;
-  `canExecuteFromNgForm()` / `canExecuteFromSignals()` adapt forms.
+- State is signals: `isExecuting()`, `canExecute()`, `disabledReasons()` (no `$` prefix, no boolean getters). A read
+  without `()` compiles and is always truthy, so always call them.
+- `canExecute` accepts a `boolean` or reasons array (`CanExecuteResult`), a function/signal returning one, or an
+  `Observable` of one; reasons (`{ code, params? }`) are exposed as `disabledReasons()` (translated by the UI, not here);
+  `canExecuteFromNgForm()` / `canExecuteFromSignals()` adapt forms, returning reasons (`CommandFormReason`).
 - `SsvCommand` (`[ssvCommand]`) / `SsvCommandRef` directives wire a command to a control, with
   `[ssvCommandParams]` for arguments — a single array argument must be double-wrapped (`[[arr]]`) or it
   spreads into multiple params.
-- `commandAsync` and the `Command` class remain exported but are `@deprecated` in favour of `command()`.
+- `Command` is a type (the only command type), not a class: create instances with `command()`.
 
 Full patterns live in the `ssv-ngx-command` skill; API docs in `libs/ngx.command/README.md`.
 
@@ -137,13 +138,12 @@ Full patterns live in the `ssv-ngx-ux` skill; API docs in `libs/ngx.ux/README.md
 ### TypeScript / Angular
 
 - `inject()` over constructor injection; private fields use the `#` prefix (`#renderer = inject(Renderer2)`).
-- Standalone only — existing `*.module.ts` files (`command.module.ts`, `ux.module.ts`) are kept for
-  backward-compatible consumers, not a pattern to extend.
+- Standalone only — the existing `ux.module.ts` is kept for backward-compatible consumers, not a pattern to extend.
 - Signals over decorators for state: `signal()`/`computed()`/`effect()`, `DestroyRef` over `ngOnDestroy`.
   Note this is about state, not inputs — older directives such as `viewport-matcher.directive.ts` still use
   `@Input()` setters, and that's fine; check the surrounding file's style before "modernizing" on sight.
 - Double-quoted strings (`@stylistic/ts/quotes`), tabs for indentation (`.editorconfig`).
-- Prefer `unknown` over `any`; use the exported type guards (`isCommand()`, `isCommandCreator()`).
+- Prefer `unknown` over `any`; inside `ngx.command` use its internal type guards (`isCommand()`, `isCommandCreator()`).
 - Custom `ssv` selector prefix (`prefix: "ssv"` in each `project.json`); `@angular-eslint/directive-selector`
   is disabled accordingly.
 - `isolatedModules: true`, target ES2022, `moduleResolution: "bundler"`.
@@ -152,9 +152,9 @@ Full patterns live in the `ssv-ngx-ux` skill; API docs in `libs/ngx.ux/README.md
 
 ### Tests
 
-- Framework is **Vitest 4** via `@nx/vitest:test` + `@analogjs/vite-plugin-angular` — never Jest, despite
-  `nx.json`'s `generators.*.unitTestRunner: "jest"` default (each `project.json` overrides it; a newly
-  generated project must be switched to `@nx/vitest:test` by hand).
+- Framework is **Vitest 5** via the `@nx/vitest` inferred plugin + `@analogjs/vite-plugin-angular` —
+  never Jest, despite `nx.json`'s `generators.*.unitTestRunner: "jest"` default. New projects need a
+  `vitest.config.ts` covered by the plugin. Nx 24 removed the `@nx/vitest:test` executor.
 - Specs are `*.spec.ts` co-located with the source file they test.
 - Test env is bootstrapped per library in `src/test-setup.ts` via `@analogjs/vitest-angular/setup-zone` +
   `getTestBed().initTestEnvironment(BrowserTestingModule, platformBrowserTesting())`.
@@ -183,9 +183,10 @@ keep the two in sync.
 
 ### Flat `node_modules` is deliberate
 
-`.npmrc` sets `node-linker=hoisted`, so there are no per-library `node_modules`. A nested `node_modules`
+`pnpm-workspace.yaml` sets `nodeLinker: hoisted`, so there are no per-library `node_modules`. A nested `node_modules`
 under `libs/*` shadows resolution for sibling consumer workspaces that link this repo's source, producing
 duplicate Angular DI tokens (two `InjectionToken` instances, "wrong instance of injected service" errors).
+pnpm 12 reads pnpm settings from `pnpm-workspace.yaml`; `.npmrc` is reserved for registry/auth settings.
 See the `arcane-ngx-workspace-linking` skill for the consumer side of this.
 
 ### Angular 21 `TemplateRef` typing breaks the matcher's `else` clause
@@ -211,11 +212,23 @@ partial map silently drops the sizes you left out. Supply the complete set.
 ## In-Repo Skills
 
 Domain skills live under [.agents/skills/](.agents/skills/) and are auto-discovered by Claude Code, Codex,
-Copilot and most other agents. Authored here (this repo is their source of truth — other repos install them
-with `npx skills add sketch7/ssv.ngx --skill <name>`):
+Copilot and most other agents.
 
-- [ssv-ngx-command](.agents/skills/ssv-ngx-command/SKILL.md) — the command pattern, end to end
-- [ssv-ngx-ux](.agents/skills/ssv-ngx-ux/SKILL.md) — viewport matching, viewport data, SSR sizing
+Authored here and shipped in the npm packages (`skills/` is copied into the ng-packagr output through the
+`assets` entry in each lib's `ng-package.json`), linked into `.agents/skills/` for this repo:
+
+- [ssv-ngx-command](libs/ngx.command/skills/ssv-ngx-command/SKILL.md) — the command pattern, end to end
+  (ships in `@ssv/ngx.command`)
+- [ssv-ngx-ux](libs/ngx.ux/skills/ssv-ngx-ux/SKILL.md) — viewport matching, viewport data, SSR sizing
+  (ships in `@ssv/ngx.ux`)
+
+Consumers get them automatically after install with a `prepare` script:
+
+```json
+{ "scripts": { "prepare": "skills sync -y" }, "devDependencies": { "skills": "^1.11.0" } }
+```
+
+Or once, from Git: `npx skills add sketch7/ssv.ngx --skill <name>`.
 
 Installed from elsewhere (managed by the Skills CLI, recorded in `skills-lock.json` — update with
 `npx skills update`, never hand-edit the installed copies):
@@ -225,14 +238,12 @@ Installed from elsewhere (managed by the Skills CLI, recorded in `skills-lock.js
   [arcane-ngx-testing](.agents/skills/arcane-ngx-testing/SKILL.md) — testing philosophy + Vitest conventions
 - [arcane-docs-style](.agents/skills/arcane-docs-style/SKILL.md) — TSDoc/README writing conventions
 - [arcane-conventional-commit](.agents/skills/arcane-conventional-commit/SKILL.md) — commit message dialect
-- [arcane-ci-cd-workflows](.agents/skills/arcane-ci-cd-workflows/SKILL.md) — the reusable `sketch7/.github`
-  workflow tracks that `ci.yml`/`cd.yml` wrap
-- [arcane-agent-skills](.agents/skills/arcane-agent-skills/SKILL.md) — how to install/update shared skills
+- [arcane-branch-review](.agents/skills/arcane-branch-review/SKILL.md) — final review before merge
 - [angular-developer](.agents/skills/angular-developer/SKILL.md),
   [vitest](.agents/skills/vitest/SKILL.md),
   [typescript-advanced-types](.agents/skills/typescript-advanced-types/SKILL.md)
 
-After cloning, run `npx skills experimental_install` if your agent needs its own copy — `.claude/skills/`
+After cloning, run `npx skills install` if your agent needs its own copy — `.claude/skills/`
 and `agent/` are derived, machine-local, and gitignored. Only `.agents/skills/` and `skills-lock.json` are
 committed.
 
@@ -258,10 +269,10 @@ committed.
 # CI Error Guidelines
 
 If the user wants help with fixing an error in their CI pipeline, use the following flow:
+
 - Retrieve the list of current CI Pipeline Executions (CIPEs) using the `nx_cloud_cipe_details` tool
 - If there are any errors, use the `nx_cloud_fix_cipe_failure` tool to retrieve the logs for a specific task
 - Use the task logs to see what's wrong and help the user fix their problem. Use the appropriate tools if necessary
 - Make sure that the problem is fixed by running the task that you passed into the `nx_cloud_fix_cipe_failure` tool
-
 
 <!-- nx configuration end-->

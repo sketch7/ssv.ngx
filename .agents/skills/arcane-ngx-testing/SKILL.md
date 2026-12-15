@@ -1,9 +1,7 @@
 ---
 name: arcane-ngx-testing
-description: "Use when writing or reviewing Vitest tests in an Arcane Angular repo (arcane.ngx, blueprint.client, cosmowrench, schematics). Covers Vitest-only tooling (no Jest, ever), @testing-library/angular render()/screen for component tests, TestBed for NGXS store/service tests, it.each data-driven tests, signal mocking, and .spec.ts naming. For framework-agnostic testing judgment (boilerplate, module boundaries, League of Legends theming) see arcane-testing-principles; for component/state/naming conventions themselves (not testing) see arcane-ngx-app-conventions."
+description: "Use when writing or reviewing Vitest tests in an Arcane Angular repo, including Angular Testing Library, TestBed, NGXS store tests, and signal mocks."
 ---
-
-> **Source of truth: this repo (`sketch7/arcane.archives`).** Edit here, then run `npx skills update` in consuming repos. Never edit the installed copy under a consumer repo's `.agents/skills/<name>/` — it's a pulled artifact and gets silently overwritten on the next sync.
 
 # Arcane ngx Testing
 
@@ -11,15 +9,6 @@ Test-writing conventions for Arcane's Angular repos — `arcane.ngx`, `blueprint
 `cosmowrench`, `schematics`. Read with `arcane-testing-principles` (cross-stack judgment: boilerplate,
 data-driven tests, theming, pruning) and `arcane-ngx-app-conventions` (component/state conventions
 that aren't about testing).
-
-> **Adoption note (2026-08):** this skill states the platform standard going forward, not a
-> universally-established one. Vitest itself is fully adopted everywhere — no Jest anywhere in the
-> platform, don't introduce it. `@testing-library/angular`'s `render()` is the mandated pattern for
-> _new_ component tests, but as of this writing it has exactly one real usage platform-wide
-> (`ngx.ui.core`'s `date-range-input.component.spec.ts`); the majority of existing component tests
-> use `TestBed` + `@testing-library/dom`'s `screen` directly. Don't present `render()` as
-> long-established precedent — it's the standard you're now applying, and older `TestBed`-only specs
-> aren't wrong, just pre-dating it.
 
 ## 1. Vitest only — never Jest
 
@@ -47,6 +36,10 @@ describe("HeroValidator", () => {
 });
 ```
 
+- arcane.ngx's shared Angular Vitest config sets `restoreMocks` and `unstubGlobals`. It restores
+  spies and unstubs globals before each test. Restore real timers explicitly after using fake timers.
+  Apps have their own Vitest configs, so check those before relying on automatic cleanup.
+
 ## 2. Component tests: `@testing-library/angular`'s `render()` + `screen`
 
 For new component tests, render through testing-library rather than driving `TestBed` directly —
@@ -56,6 +49,7 @@ query by role/text/label the way a user would, not by CSS selector or component 
 import { render, screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+
 import { AppAlert } from "./alert";
 
 describe("AppAlert", () => {
@@ -72,10 +66,8 @@ describe("AppAlert", () => {
 ```
 
 `toBeInTheDocument()`/`toHaveClass()`/etc. need `@testing-library/jest-dom` imported in the repo's
-`test-setup.ts` (already wired in `blueprint.client`/`cosmowrench`) — **`arcane.ngx`'s own packages
-don't have this dependency**, so when writing specs inside `arcane.ngx` itself, assert with plain
-Vitest `expect(...).toBe(...)`/`toContain(...)` against `element.textContent`/`classList` instead of
-`jest-dom` matchers, or add the dependency to that package first.
+`test-setup.ts`. It is wired in `blueprint.client`, `cosmowrench`, and arcane.ngx's `ngx.ui` package.
+Check the package's setup before using those matchers elsewhere.
 
 **When `render()` doesn't fit** — a component under test needs heavy real dependencies stripped
 out (a large form, a grid with real data services) — fall back to `TestBed` with
@@ -121,7 +113,7 @@ wrong and a rendered grid can look plausible while being wrong for half the mont
 or an `invoicePrefix` stripped of trailing dashes via `.replace(/-+$/, "")`, does not — reading the
 line proves it correct as fast as a test would, and e2e already exercises the screen it lives in.
 
-When logic *does* clear that bar, extract it into a plain (non-`@Component`) sibling file and
+When logic _does_ clear that bar, extract it into a plain (non-`@Component`) sibling file and
 unit-test it there rather than rendering the whole container — importing a `@Component`-decorated
 file straight into a spec can break the Angular ngtsc program when the app's `tsconfig.spec.json`
 only includes `*.spec.ts`/`*.d.ts` (not plain `.ts` sources), so extraction is also what keeps the

@@ -3,5 +3,12 @@
   "dest": "../../dist/libs/ngx.command",
   "lib": {
     "entryFile": "src/index.ts"
-  }
+  },
+  "assets": [
+    {
+      "input": "skills",
+      "glob": "**/*",
+      "output": "skills"
+    }
+  ]
 }
