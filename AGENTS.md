@@ -68,8 +68,8 @@ pnpm release              # CI only: nx release publish (patch-pkgjson runs auto
   the workspace's own version. **Never edit library versions manually.** Each library also has a generated
   `src/version.ts` exporting `VERSION`.
 - CI (`ci.yml`) and CD (`cd.yml`) both trigger on `main`, `v*`, and `workflow` branches; CD also runs on
-  manual dispatch. Both wrap reusable workflows from `sketch7/.github` — see the
-  `arcane-ci-cd-workflows` skill before editing them.
+  manual dispatch. Both wrap reusable workflows from `sketch7/.github`; keep their pins (`node-libs-v3`,
+  `release-v2`) in sync with the sibling `@ssv` repos when editing them.
 - Library majors are driven by API breaking changes, not Angular majors: v3/v4/v5 all declare
   `@angular/core >= 17.0.0` as a peer (the workspace itself builds and tests on Angular 22); only the
   older v2 (Angular 10+) and v1 (Angular 4–9) lines track Angular versions. Per-library compatibility
@@ -226,14 +226,12 @@ Installed from elsewhere (managed by the Skills CLI, recorded in `skills-lock.js
   [arcane-ngx-testing](.agents/skills/arcane-ngx-testing/SKILL.md) — testing philosophy + Vitest conventions
 - [arcane-docs-style](.agents/skills/arcane-docs-style/SKILL.md) — TSDoc/README writing conventions
 - [arcane-conventional-commit](.agents/skills/arcane-conventional-commit/SKILL.md) — commit message dialect
-- [arcane-ci-cd-workflows](.agents/skills/arcane-ci-cd-workflows/SKILL.md) — the reusable `sketch7/.github`
-  workflow tracks that `ci.yml`/`cd.yml` wrap
-- [arcane-agent-skills](.agents/skills/arcane-agent-skills/SKILL.md) — how to install/update shared skills
+- [arcane-branch-review](.agents/skills/arcane-branch-review/SKILL.md) — final review before merge
 - [angular-developer](.agents/skills/angular-developer/SKILL.md),
   [vitest](.agents/skills/vitest/SKILL.md),
   [typescript-advanced-types](.agents/skills/typescript-advanced-types/SKILL.md)
 
-After cloning, run `npx skills experimental_install` if your agent needs its own copy — `.claude/skills/`
+After cloning, run `npx skills install` if your agent needs its own copy — `.claude/skills/`
 and `agent/` are derived, machine-local, and gitignored. Only `.agents/skills/` and `skills-lock.json` are
 committed.
 
