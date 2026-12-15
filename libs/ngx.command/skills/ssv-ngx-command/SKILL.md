@@ -198,4 +198,4 @@ provideSsvCommandOptions({ executingCssClass: "is-busy" });
 
 - `references/advanced-patterns.md` - CommandRef, per-item canExecute, CommandInput helper
 
-**Library Ref**: [README](../../../libs/ngx.command/README.md) | [Examples](../../../apps/test-app/src/app/command/) | [Tests](../../../libs/ngx.command/src/command.spec.ts)
+**Library Ref**: [README](https://github.com/sketch7/ssv.ngx/blob/main/libs/ngx.command/README.md) | [Examples](https://github.com/sketch7/ssv.ngx/tree/main/apps/test-app/src/app/command) | [Tests](https://github.com/sketch7/ssv.ngx/blob/main/libs/ngx.command/src/command.spec.ts)
