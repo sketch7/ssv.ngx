@@ -6,7 +6,7 @@ description: "Use when writing or reviewing Vitest tests in an Arcane Angular re
 # Arcane ngx Testing
 
 Test-writing conventions for Arcane's Angular repos — `arcane.ngx`, `blueprint.client`,
-`cosmowrench`, `schematics`. Read with `arcane-testing-principles` (cross-stack judgment: boilerplate,
+`cosmowrench`, `arcane.artificer`. Read with `arcane-testing-principles` (cross-stack judgment: boilerplate,
 data-driven tests, theming, pruning) and `arcane-ngx-app-conventions` (component/state conventions
 that aren't about testing).
 
@@ -39,6 +39,11 @@ describe("HeroValidator", () => {
 - arcane.ngx's shared Angular Vitest config sets `restoreMocks` and `unstubGlobals`. It restores
   spies and unstubs globals before each test. Restore real timers explicitly after using fake timers.
   Apps have their own Vitest configs, so check those before relying on automatic cleanup.
+- An app config that compiles AOT (`jit: false`, like cosmowrench's `tools/vitest-angular-project.ts`)
+  needs a `configureVitest` cache key generator that returns `false` for files containing
+  `@Component(`. Vitest 5's default `fsModuleCache` keys a module on its own source only, so
+  template, style and scss-partial edits otherwise replay stale output until
+  `node_modules/.vitest-cache` is deleted. JIT configs (arcane.ngx) don't need it.
 
 ## 2. Component tests: `@testing-library/angular`'s `render()` + `screen`
 
@@ -168,6 +173,17 @@ export function mockEntityResource<T>(items: T, status: FetchStatusLiteral = "su
 }
 ```
 
+A `CRUD_FORM_VIEW_CONFIRM_HANDLER` stub must run `request.confirm(payload?)`, the way `ArcAlertDialog.confirm({ submit })`
+does; pass `{ reason }` for an op that reads `getConfirmReason(ctx)`. `open: () => of(true)` completes without
+confirming, so `confirmCrudFormViewPlugin` cancels the op: a confirmed delete or `withMethods` call never runs.
+
+```ts
+{ provide: CRUD_FORM_VIEW_CONFIRM_HANDLER, useValue: { open: request => request.confirm().pipe(map(() => true)) } }
+```
+
+Drive a method through its command (`view.xCmd.execute()`, or the `[arcCommandBinding]` button), not a hand-built
+wrapper; assert a gated one as `aria-disabled="true"`. A hand-typed `CrudFormView` fake adds `<name>`, `<name>Cmd` and `command`.
+
 ## 6. Fixtures and shared test helpers
 
 Extract repeated setup into a `testing/` subfolder or a `*.fixtures.ts` file next to the code under
@@ -184,6 +200,10 @@ like `teemo`/`kassadin`/`annie`/`darius`) is the reference to copy from, per
 `buildProperty` fee-grid data) are fine to keep business-themed when the domain shape itself is the
 point of the test.
 
+Core providers: `provideArcaneCoreTesting()` (`@arcane/ngx.core/testing`) gives `WINDOW`, `APP_BASE_HREF`, the core config, a session
+and a locale loader. It keeps every storage backend in memory; never stub `localStorage`.
+See `arcane-ngx-storage` §4 for seeding, envelope assertions and `changeStorageInOtherTab`.
+
 ## 7. File naming and location
 
 `*.spec.ts`, co-located with the source file it tests (`alert.ts` → `alert.spec.ts`). No
@@ -192,8 +212,13 @@ point of the test.
 ## 8. Running tests
 
 `vitest` / `vitest --ui` / `vitest run` locally; each repo's `package.json` wires `nx run-many
---target=test` (or plain `vitest run` in `schematics`, which has no Nx fan-out) as the `test`
+--target=test` as the `test`
 script that CI runs.
+
+In arcane.ngx, `Type Errors  no errors` doesn't prove the types check. Its shared config runs `tsc` over the whole
+`tsconfig.spec.json` only when the run includes a `*.test-d.ts` file, so `vitest run <dir>` without one skips
+type checking (no `typecheck` in the duration line), and a package with no `*.test-d.ts` never type-checks its specs.
+Run the full project (`nx test <project>`) and the build before declaring done.
 
 ## Quick Reference Checklist
 
