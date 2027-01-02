@@ -15,14 +15,17 @@ This skill provides best practices and patterns for implementing the command pat
 
 ## Installation
 
-This skill is part of the `ssv.ngx` repository in `.agents/skills/ssv-ngx-command/`.
+The skill ships inside the `@ssv/ngx.command` npm package (`skills/ssv-ngx-command/`) and is authored in
+`libs/ngx.command/skills/ssv-ngx-command/` of the `ssv.ngx` repository (linked into `.agents/skills/` for
+agents working in this repo).
 
-To use from external projects:
+To link it into your agents on every install, add a `prepare` script to your project:
 
-```bash
-# Reference the skill from this repo
-# Or copy to your .agents/skills directory
+```json
+{ "scripts": { "prepare": "skills sync -y" }, "devDependencies": { "skills": "^1.11.0" } }
 ```
+
+Or once, from Git: `npx skills add sketch7/ssv.ngx --skill ssv-ngx-command`.
 
 ## Structure
 
@@ -47,7 +50,7 @@ This skill triggers on:
 ## Key Concepts
 
 ### Factory Functions
-Always use `command()` factory - never `new Command()`. Requires injection context.
+Always use `command()` factory - never construct a `Command` (it is a type). Requires injection context.
 
 ### Array Parameter Wrapping
 **Critical**: Single array arguments must be double-wrapped: `[[items]]`
@@ -56,7 +59,7 @@ Always use `command()` factory - never `new Command()`. Requires injection conte
 Use command creator syntax in loops for per-item `isExecuting` tracking.
 
 ### Signal-Based
-Modern API with `$isExecuting`, `$canExecute` signals. Observable support maintained.
+State is signals: `isExecuting()`, `canExecute()`, `disabledReasons()` (always call them). Observable `canExecute` still supported.
 
 ## Quick Examples
 
@@ -87,9 +90,9 @@ The skill follows progressive disclosure:
 
 ## Reference
 
-- **Library**: [@ssv/ngx.command](../../../libs/ngx.command/)
-- **Examples**: [test-app](../../../apps/test-app/src/app/command/)
-- **Tests**: [command.spec.ts](../../../libs/ngx.command/src/command.spec.ts)
+- **Library**: [@ssv/ngx.command](https://github.com/sketch7/ssv.ngx/tree/main/libs/ngx.command)
+- **Examples**: [test-app](https://github.com/sketch7/ssv.ngx/tree/main/apps/test-app/src/app/command)
+- **Tests**: [command.spec.ts](https://github.com/sketch7/ssv.ngx/blob/main/libs/ngx.command/src/command.spec.ts)
 
 ## Contributing
 

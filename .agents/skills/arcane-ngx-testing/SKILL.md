@@ -1,25 +1,14 @@
 ---
 name: arcane-ngx-testing
-description: "Use when writing or reviewing Vitest tests in an Arcane Angular repo (arcane.ngx, blueprint.client, cosmowrench, schematics). Covers Vitest-only tooling (no Jest, ever), @testing-library/angular render()/screen for component tests, TestBed for NGXS store/service tests, it.each data-driven tests, signal mocking, and .spec.ts naming. For framework-agnostic testing judgment (boilerplate, module boundaries, League of Legends theming) see arcane-testing-principles; for component/state/naming conventions themselves (not testing) see arcane-ngx-app-conventions."
+description: "Use when writing or reviewing Vitest tests in an Arcane Angular repo, including Angular Testing Library, TestBed, NGXS store tests, and signal mocks."
 ---
-
-> **Source of truth: this repo (`sketch7/arcane.archives`).** Edit here, then run `npx skills update` in consuming repos. Never edit the installed copy under a consumer repo's `.agents/skills/<name>/` — it's a pulled artifact and gets silently overwritten on the next sync.
 
 # Arcane ngx Testing
 
 Test-writing conventions for Arcane's Angular repos — `arcane.ngx`, `blueprint.client`,
-`cosmowrench`, `schematics`. Read with `arcane-testing-principles` (cross-stack judgment: boilerplate,
+`cosmowrench`, `arcane.artificer`. Read with `arcane-testing-principles` (cross-stack judgment: boilerplate,
 data-driven tests, theming, pruning) and `arcane-ngx-app-conventions` (component/state conventions
 that aren't about testing).
-
-> **Adoption note (2026-08):** this skill states the platform standard going forward, not a
-> universally-established one. Vitest itself is fully adopted everywhere — no Jest anywhere in the
-> platform, don't introduce it. `@testing-library/angular`'s `render()` is the mandated pattern for
-> _new_ component tests, but as of this writing it has exactly one real usage platform-wide
-> (`ngx.ui.core`'s `date-range-input.component.spec.ts`); the majority of existing component tests
-> use `TestBed` + `@testing-library/dom`'s `screen` directly. Don't present `render()` as
-> long-established precedent — it's the standard you're now applying, and older `TestBed`-only specs
-> aren't wrong, just pre-dating it.
 
 ## 1. Vitest only — never Jest
 
@@ -47,6 +36,15 @@ describe("HeroValidator", () => {
 });
 ```
 
+- arcane.ngx's shared Angular Vitest config sets `restoreMocks` and `unstubGlobals`. It restores
+  spies and unstubs globals before each test. Restore real timers explicitly after using fake timers.
+  Apps have their own Vitest configs, so check those before relying on automatic cleanup.
+- An app config that compiles AOT (`jit: false`, like cosmowrench's `tools/vitest-angular-project.ts`)
+  needs a `configureVitest` cache key generator that returns `false` for files containing
+  `@Component(`. Vitest 5's default `fsModuleCache` keys a module on its own source only, so
+  template, style and scss-partial edits otherwise replay stale output until
+  `node_modules/.vitest-cache` is deleted. JIT configs (arcane.ngx) don't need it.
+
 ## 2. Component tests: `@testing-library/angular`'s `render()` + `screen`
 
 For new component tests, render through testing-library rather than driving `TestBed` directly —
@@ -56,6 +54,7 @@ query by role/text/label the way a user would, not by CSS selector or component 
 import { render, screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+
 import { AppAlert } from "./alert";
 
 describe("AppAlert", () => {
@@ -72,10 +71,8 @@ describe("AppAlert", () => {
 ```
 
 `toBeInTheDocument()`/`toHaveClass()`/etc. need `@testing-library/jest-dom` imported in the repo's
-`test-setup.ts` (already wired in `blueprint.client`/`cosmowrench`) — **`arcane.ngx`'s own packages
-don't have this dependency**, so when writing specs inside `arcane.ngx` itself, assert with plain
-Vitest `expect(...).toBe(...)`/`toContain(...)` against `element.textContent`/`classList` instead of
-`jest-dom` matchers, or add the dependency to that package first.
+`test-setup.ts`. It is wired in `blueprint.client`, `cosmowrench`, and arcane.ngx's `ngx.ui` package.
+Check the package's setup before using those matchers elsewhere.
 
 **When `render()` doesn't fit** — a component under test needs heavy real dependencies stripped
 out (a large form, a grid with real data services) — fall back to `TestBed` with
@@ -121,7 +118,7 @@ wrong and a rendered grid can look plausible while being wrong for half the mont
 or an `invoicePrefix` stripped of trailing dashes via `.replace(/-+$/, "")`, does not — reading the
 line proves it correct as fast as a test would, and e2e already exercises the screen it lives in.
 
-When logic *does* clear that bar, extract it into a plain (non-`@Component`) sibling file and
+When logic _does_ clear that bar, extract it into a plain (non-`@Component`) sibling file and
 unit-test it there rather than rendering the whole container — importing a `@Component`-decorated
 file straight into a spec can break the Angular ngtsc program when the app's `tsconfig.spec.json`
 only includes `*.spec.ts`/`*.d.ts` (not plain `.ts` sources), so extraction is also what keeps the
@@ -176,6 +173,17 @@ export function mockEntityResource<T>(items: T, status: FetchStatusLiteral = "su
 }
 ```
 
+A `CRUD_FORM_VIEW_CONFIRM_HANDLER` stub must run `request.confirm(payload?)`, the way `ArcAlertDialog.confirm({ submit })`
+does; pass `{ reason }` for an op that reads `getConfirmReason(ctx)`. `open: () => of(true)` completes without
+confirming, so `confirmCrudFormViewPlugin` cancels the op: a confirmed delete or `withMethods` call never runs.
+
+```ts
+{ provide: CRUD_FORM_VIEW_CONFIRM_HANDLER, useValue: { open: request => request.confirm().pipe(map(() => true)) } }
+```
+
+Drive a method through its command (`view.xCmd.execute()`, or the `[arcCommandBinding]` button), not a hand-built
+wrapper; assert a gated one as `aria-disabled="true"`. A hand-typed `CrudFormView` fake adds `<name>`, `<name>Cmd` and `command`.
+
 ## 6. Fixtures and shared test helpers
 
 Extract repeated setup into a `testing/` subfolder or a `*.fixtures.ts` file next to the code under
@@ -192,6 +200,10 @@ like `teemo`/`kassadin`/`annie`/`darius`) is the reference to copy from, per
 `buildProperty` fee-grid data) are fine to keep business-themed when the domain shape itself is the
 point of the test.
 
+Core providers: `provideArcaneCoreTesting()` (`@arcane/ngx.core/testing`) gives `WINDOW`, `APP_BASE_HREF`, the core config, a session
+and a locale loader. It keeps every storage backend in memory; never stub `localStorage`.
+See `arcane-ngx-storage` §4 for seeding, envelope assertions and `changeStorageInOtherTab`.
+
 ## 7. File naming and location
 
 `*.spec.ts`, co-located with the source file it tests (`alert.ts` → `alert.spec.ts`). No
@@ -200,8 +212,13 @@ point of the test.
 ## 8. Running tests
 
 `vitest` / `vitest --ui` / `vitest run` locally; each repo's `package.json` wires `nx run-many
---target=test` (or plain `vitest run` in `schematics`, which has no Nx fan-out) as the `test`
+--target=test` as the `test`
 script that CI runs.
+
+In arcane.ngx, `Type Errors  no errors` doesn't prove the types check. Its shared config runs `tsc` over the whole
+`tsconfig.spec.json` only when the run includes a `*.test-d.ts` file, so `vitest run <dir>` without one skips
+type checking (no `typecheck` in the duration line), and a package with no `*.test-d.ts` never type-checks its specs.
+Run the full project (`nx test <project>`) and the build before declaring done.
 
 ## Quick Reference Checklist
 

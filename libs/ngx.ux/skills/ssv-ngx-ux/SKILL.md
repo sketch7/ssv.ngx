@@ -140,6 +140,6 @@ For finer control, replace `ViewportServerSizeService` with your own class expos
 | Template branching for a per-breakpoint value               | Use a `ViewportDataConfig` + `ssvViewportData` pipe instead        |
 | Nothing provided for SSR                                    | Server renders at the fallback size, then reflows on hydration     |
 
-**Library ref**: [README](../../../libs/ngx.ux/README.md) ·
-[source](../../../libs/ngx.ux/src/viewport/) ·
-[example app](../../../apps/test-app/src/app/viewport/)
+**Library ref**: [README](https://github.com/sketch7/ssv.ngx/blob/main/libs/ngx.ux/README.md) ·
+[source](https://github.com/sketch7/ssv.ngx/tree/main/libs/ngx.ux/src/viewport) ·
+[example app](https://github.com/sketch7/ssv.ngx/tree/main/apps/test-app/src/app/viewport)
